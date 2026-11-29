@@ -24,7 +24,7 @@ button:disabled{opacity:.5}
 <div id="chat"><div class="m">আসসালামু আলাইকুম। আপনার প্রশ্ন লিখুন (বাংলা, উর্দু, আরবি বা ইংরেজিতে)। উত্তর আপলোড করা কিতাব থেকে, কিতাব ও পৃষ্ঠার রেফারেন্সসহ দেওয়া হবে।</div></div>
 <form id="f"><input id="q" placeholder="আপনার প্রশ্ন লিখুন…" maxlength="500" autocomplete="off" required><button id="b">পাঠান</button></form>
 <script>
-const API = "https://reza-kitab-api.YOUR-SUBDOMAIN.workers.dev"; // আপনার Worker URL
+const API = "https://reza-kitab-api.alahazrat-library.workers.dev"; // আপনার Worker URL
 const chat = document.getElementById("chat"), f = document.getElementById("f"), q = document.getElementById("q"), b = document.getElementById("b");
 const add = (t, c) => { const d = document.createElement("div"); d.className = "m " + (c || ""); d.textContent = t; chat.appendChild(d); chat.scrollTop = chat.scrollHeight; return d; };
 f.onsubmit = async e => {
