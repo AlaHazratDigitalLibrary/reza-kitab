@@ -44,7 +44,7 @@ input{flex:1;min-width:0}#go{padding:0 20px;background:var(--pri);color:#fff;fon
 #ov{display:none}
 @media(max-width:800px){aside{position:fixed;inset:0 auto 0 0;z-index:20;transform:translateX(-100%);transition:.25s}aside.open{transform:none}
 header{display:flex}#ov.on{display:block;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:10}.q{margin-inline-start:6%}}
-</style></head><body>
+.qt{margin-top:6px;font-family:"Noto Nastaliq Urdu","Noto Naskh Arabic",serif;font-size:18px;line-height:2.5;background:rgba(184,137,43,.14);border-radius:6px;padding:2px 10px}.bd{font-size:12px;margin:2px 0 4px}.bd.ok{color:var(--pri)}.bd.no{color:#c0392b}.full>summary{cursor:pointer;font-size:13px;color:var(--mut)}</style></head><body>
 <aside id="side">
  <div class="brand"><svg viewBox="0 0 100 70" width="64" aria-hidden="true"><use href="#dome"/></svg><h1>রেজা কিতাব</h1><p>আলা হযরত ইমাম আহমদ রযা (রহ.)</p></div>
  <button class="btn" id="new">＋ নতুন প্রশ্ন</button>
@@ -95,7 +95,7 @@ function rich(text, sources, box) {
     const p = el("p"); p.dir = "auto";
     line.split(/(\*\*[^*]+\*\*|\[[0-9۰-۹]+\])/).forEach(part => {
       if (/^\*\*/.test(part)) p.append(el("b", "", part.slice(2, -2)));
-      else if (/^\[/.test(part)) { const n = parseInt(part.slice(1, -1).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 1776)); const b = el("button", "cite", n); b.onclick = () => { const c = box.querySelector('[data-n="' + n + '"]'); if (c) { box.querySelector("details").open = true; c.scrollIntoView({ behavior: "smooth", block: "center" }); c.classList.add("flash"); setTimeout(() => c.classList.remove("flash"), 1600); } }; p.append(b); }
+      else if (/^\[/.test(part)) { const n = parseInt(part.slice(1, -1).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 1776)); const b = el("button", "cite", n); b.onclick = () => { const c = box.querySelector('[data-n="' + n + '"]'); if (c) { c.closest("details").open = true; c.scrollIntoView({ behavior: "smooth", block: "center" }); c.classList.add("flash"); setTimeout(() => c.classList.remove("flash"), 1600); } }; p.append(b); }
       else p.append(document.createTextNode(part));
     });
     box.querySelector(".body").append(p);
@@ -103,18 +103,23 @@ function rich(text, sources, box) {
 }
 function renderAns(item) {
   const a = el("div", "a"); a.append(el("div", "body"));
-  const src = item.sources || [];
-  if (src.length) {
-    const d = el("details", "src"); d.append(el("summary", "", "📚 রেফারেন্স ও মূল ইবারত (" + src.length + ")"));
-    src.forEach(s => {
-      const c = el("div", "card"); c.dataset.n = s.n;
-      const m = el("div", "meta"); const t = el("span"); t.append(el("b", "", "[" + s.n + "] " + s.kitab), document.createTextNode(" — পৃষ্ঠা " + s.page));
-      const cp = el("button", "", "কপি"); cp.onclick = () => { navigator.clipboard?.writeText(s.text + "\n— " + s.kitab + ", পৃষ্ঠা " + s.page); cp.textContent = "✓"; setTimeout(() => cp.textContent = "কপি", 1200); };
-      m.append(t, cp); const u = el("div", "ur", s.text); u.dir = "auto"; u.lang = "ur"; c.append(m, u); d.append(c);
-    }); a.append(d);
-  }
+  const src = item.sources || [], cites = item.cites || [];
+  const used = new Set(cites.map(c => c.n)); (item.a.match(/\[(\d+)\]/g) || []).forEach(m => used.add(+m.slice(1, -1)));
+  const mk = s => {
+    const c = el("div", "card"); c.dataset.n = s.n;
+    const m = el("div", "meta"); const t = el("span"); t.append(el("b", "", "[" + s.n + "] " + s.kitab), document.createTextNode(" — PDF পৃষ্ঠা " + s.page));
+    const cp = el("button", "", "কপি"); cp.onclick = () => { navigator.clipboard?.writeText(s.text + "\n— " + s.kitab + ", PDF পৃষ্ঠা " + s.page); cp.textContent = "✓"; setTimeout(() => cp.textContent = "কপি", 1200); };
+    m.append(t, cp); c.append(m);
+    const ct = cites.find(x => x.n === s.n);
+    if (ct) { const q = el("div", "qt", "“" + ct.quote + "”"); q.dir = "auto"; q.lang = "ur"; c.append(q, el("div", ct.verified ? "bd ok" : "bd no", ct.verified ? "✓ উদ্ধৃতি কিতাবের পাঠের সাথে মিলেছে" : "⚠ উদ্ধৃতি হুবহু মেলেনি, নিচের পুরো অংশ দেখে মিলিয়ে নিন")); }
+    const d = el("details", "full"); d.append(el("summary", "", "পুরো অংশ দেখুন")); const u = el("div", "ur", s.text); u.dir = "auto"; u.lang = "ur"; d.append(u); c.append(d);
+    return c;
+  };
+  const first = src.filter(s => used.has(s.n)), rest = src.filter(s => !used.has(s.n));
+  if (first.length) { const d = el("details", "src"); d.open = true; d.append(el("summary", "", "📚 উত্তরে ব্যবহৃত রেফারেন্স (" + first.length + ")")); first.forEach(s => d.append(mk(s))); a.append(d); }
+  if (rest.length) { const d = el("details", "src"); d.append(el("summary", "", "আরও সম্ভাব্য অংশ (" + rest.length + ")")); rest.forEach(s => d.append(mk(s))); a.append(d); }
   rich(item.a, src, a);
-  a.append(el("div", "note", "এটি AI-সহায়ক সার্চ। গুরুত্বপূর্ণ মাসআলায় মূল কিতাব দেখুন ও নির্ভরযোগ্য আলেমের সাথে যোগাযোগ করুন।"));
+  a.append(el("div", "note", "পৃষ্ঠা নম্বর PDF ফাইলের পৃষ্ঠা, ছাপা বইয়ের নম্বরের সাথে ভিন্ন হতে পারে। এটি AI-সহায়ক সার্চ; গুরুত্বপূর্ণ মাসআলায় মূল কিতাব দেখুন ও নির্ভরযোগ্য আলেমের সাথে যোগাযোগ করুন।"));
   return a;
 }
 function home() {
@@ -134,7 +139,7 @@ $("#f").onsubmit = async e => {
   try {
     const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q, kitab: $("#kt").value }) });
     const j = await r.json(); if (j.error) throw new Error(j.error);
-    const item = { id: Date.now(), q, a: j.answer, sources: j.sources || [] };
+    const item = { id: Date.now(), q, a: j.answer, sources: j.sources || [], cites: j.cites || [] };
     hist.unshift(item); persist(); open(item);
   } catch (err) { ld.className = "a"; ld.textContent = "⚠️ " + (err.message === "Failed to fetch" ? "সংযোগে সমস্যা, আবার চেষ্টা করুন" : err.message); }
   go.disabled = false; inp.focus();
